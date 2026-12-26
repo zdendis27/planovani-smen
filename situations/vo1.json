@@ -1,0 +1,16 @@
+{
+  "title": "VO1 - Simple planning",
+  "doctors": {
+    "Adam": [],
+    "Barbora": []
+  },
+  "start": "2027-01-04",
+  "day_count": 2,
+  "staffing": {
+    "weekday": {"day": 1, "night": 1},
+    "weekend": {"day": 1, "night": 1}
+  },
+  "rules": [
+    {"type": "count", "who": "everyone", "max": 1, "period": "day"}
+  ]
+}

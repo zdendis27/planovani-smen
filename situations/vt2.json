@@ -1,0 +1,25 @@
+{
+  "title": "VT2 - Individual availability of doctors",
+  "doctors": {
+    "Adam": [],
+    "Barbora": [],
+    "Cyril": [],
+    "David": [],
+    "Eva": []
+  },
+  "start": "2027-01-04",
+  "day_count": 7,
+  "staffing": {
+    "weekday": {"day": 1, "night": 1},
+    "weekend": {"day": 1, "night": 1}
+  },
+  "rules": [
+    {"type": "ban", "who": "Adam", "weekdays": ["mon", "wed"]},
+    {"type": "ban", "who": "Barbora", "weekdays": ["sat", "sun"]},
+    {"type": "ban", "who": "Cyril", "shift": "day"},
+    {"type": "count", "who": "David", "min": 2, "period": "week"},
+    {"type": "count", "who": "Eva", "max": 3, "period": "week"},
+    {"type": "count", "who": "everyone", "max": 1, "period": "day"},
+    {"type": "sequence", "who": "everyone", "after": "night", "forbidden": "day"}
+  ]
+}

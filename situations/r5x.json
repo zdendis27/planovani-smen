@@ -1,0 +1,24 @@
+{
+  "title": "R5X - Lack of staff",
+  "doctors": {
+    "Adam": [],
+    "Barbora": [],
+    "Cyril": [],
+    "David": [],
+    "Eva": [],
+    "Filip": []
+  },
+  "start": "2027-01-04",
+  "day_count": 7,
+  "staffing": {
+    "weekday": {"day": 2, "night": 2},
+    "weekend": {"day": 2, "night": 2}
+  },
+  "rules": [
+    {"type": "ban", "who": "Adam", "weekdays": ["fri"]},
+    {"type": "ban", "who": "Barbora", "weekdays": ["fri"]},
+    {"type": "ban", "who": "Cyril", "weekdays": ["fri"]},
+    {"type": "ban", "who": "David", "weekdays": ["fri"]},
+    {"type": "count", "who": "everyone", "max": 1, "period": "day"}
+  ]
+}

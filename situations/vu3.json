@@ -1,0 +1,29 @@
+{
+  "title": "VU3 - Qualifications and relations between doctors",
+  "doctors": {
+    "Adam": ["surgery"],
+    "Barbora": ["surgery"],
+    "Cyril": ["surgery"],
+    "David": [],
+    "Eva": [],
+    "Filip": [],
+    "Gabriela": ["surgery", "intensive care"],
+    "Hana": ["anesthesiology"]
+  },
+  "start": "2027-01-04",
+  "day_count": 7,
+  "staffing": {
+    "weekday": {"day": 2, "night": 2},
+    "weekend": {"day": 2, "night": 2}
+  },
+  "rules": [
+    {"type": "qualification", "qualification": "surgery", "min": 1},
+    {"type": "count", "who": "everyone", "max": 1, "period": "day"},
+    {"type": "pair", "who": "David", "with": ["Adam", "Gabriela"], "relation": "only"},
+    {"type": "pair", "who": "Barbora", "with": ["Cyril"], "relation": "never"},
+    {"type": "ban", "who": "Eva", "weekdays": ["tue", "thu"]},
+    {"type": "ban", "who": "Filip", "weekdays": ["sat", "sun"]},
+    {"type": "sequence", "who": "Gabriela", "after": "night", "forbidden": "night"},
+    {"type": "ban", "who": "Hana", "shift": "night"}
+  ]
+}

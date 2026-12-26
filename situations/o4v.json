@@ -1,0 +1,35 @@
+{
+  "title": "O4V - Changes during the planned period",
+  "doctors": {
+    "Adam": [],
+    "Barbora": [],
+    "Cyril": [],
+    "David": [],
+    "Eva": [],
+    "Filip": [],
+    "Gabriela": [],
+    "Hana": [],
+    "Ivan": [],
+    "Jana": []
+  },
+  "start": "2027-02-01",
+  "day_count": 28,
+  "staffing": {
+    "weekday": {"day": 3, "night": 2},
+    "weekend": {"day": 2, "night": 2}
+  },
+  "rules": [
+    {"type": "ban", "who": "Adam", "from": "2027-02-08", "to": "2027-02-14"},
+    {"type": "ban", "who": "Barbora", "weekdays": ["mon"], "except": ["2027-02-22"]},
+    {"type": "ban", "who": "Cyril", "shift": "night", "to": "2027-02-14"},
+    {"type": "count", "who": "David", "max": 8, "period": "total"},
+    {"type": "pair", "who": "Eva", "with": ["Filip"], "relation": "never", "weekdays": ["mon", "tue", "wed", "thu", "fri"]},
+    {"type": "days_in_row", "who": "Gabriela", "max": 3},
+    {"type": "count", "who": "Hana", "min": 1, "shift": "day", "period": "week"},
+    {"type": "count", "who": "everyone", "max": 1, "period": "day"}
+  ],
+  "wishes": [
+    {"who": "Ivan", "shift": "night"},
+    {"who": "Jana", "shift": "day"}
+  ]
+}

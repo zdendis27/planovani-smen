@@ -1,0 +1,17 @@
+# Personal notes
+CLAUDE.md
+CO_UMIM.md
+PROJEKT_POZADAVKY.md
+NAVRH.md
+PLAN.md
+
+# Data created by the program
+data/
+
+# Python and system files
+__pycache__/
+*.pyc
+.venv/
+.idea/
+.vscode/
+.DS_Store
