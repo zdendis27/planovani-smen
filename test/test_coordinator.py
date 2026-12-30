@@ -1,39 +1,21 @@
 import multiprocessing
 import queue
-import signal
 import threading
 import time
 import unittest
 
-from helpers import SITUATIONS, make_situation
+from helpers import SITUATIONS, endless, shorter_vt2
 from config import load
 from coordinator import Coordinator, split
 from worker import run_worker, search
-
-ONE_PER_DAY = {"type": "count", "who": "everyone", "max": 1, "period": "day"}
-
 
 def as_set(schedules):
     return {tuple(schedule) for schedule in schedules}
 
 
-def four_days_of_vt2():
-    """Has 7612 schedules."""
-    s = load(SITUATIONS / "vt2.json")
-    return make_situation(s["rules"], s["doctors"], day_count=4)
-
-
-def endless():
-    """Has no schedule, but the search needs a very long time to find it out."""
-    doctors = {name: [] for name in ("Adam", "Barbora", "Cyril", "David", "Eva")}
-    rules = [ONE_PER_DAY] + [{"type": "count", "who": name, "min": 6, "period": "total"}
-                             for name in doctors]
-    return make_situation(rules, doctors, day_count=14)
-
-
 class TestSplit(unittest.TestCase):
     def test_tasks_cover_everything_exactly_once(self):
-        s = four_days_of_vt2()
+        s = shorter_vt2(4)
         tasks = split(s, 32)
         self.assertGreaterEqual(len(tasks), 32)
         found = [schedule for task in tasks for schedule in search(s, task)]
@@ -49,7 +31,7 @@ class TestCoordinator(unittest.TestCase):
         self.assertEqual(multiprocessing.active_children(), [])
 
     def test_same_result_with_any_number_of_processes(self):
-        s = four_days_of_vt2()
+        s = shorter_vt2(4)
         expected = as_set(search(s))
         for processes in (1, 2, 4):
             with self.subTest(processes=processes):
@@ -72,7 +54,7 @@ class TestCoordinator(unittest.TestCase):
     def test_limit_returns_exactly_n_different_schedules(self):
         for limit in (1, 10, 1000):
             with self.subTest(limit=limit):
-                c = Coordinator(four_days_of_vt2(), 3, limit=limit)
+                c = Coordinator(shorter_vt2(4), 3, limit=limit)
                 c.run()
                 self.assertEqual((c.state, c.found), ("limit reached", limit))
                 self.assertEqual(len(as_set(c.schedules)), limit)
@@ -107,13 +89,64 @@ class TestCoordinator(unittest.TestCase):
                 Coordinator(load(SITUATIONS / "vo1.json"), **settings)
 
 
+    def run_in_thread(self, coordinator):
+        thread = threading.Thread(target=coordinator.run)
+        thread.start()
+        self.addCleanup(thread.join)
+        self.addCleanup(coordinator.stop)   # called before join
+        while coordinator.status()["tasks_total"] == 0:
+            time.sleep(0.01)
+        return thread
+
+    def test_pause_stops_the_work_and_nothing_is_lost(self):
+        c = Coordinator(shorter_vt2(5), 2)
+        thread = self.run_in_thread(c)
+        while c.status()["found"] == 0:
+            time.sleep(0.01)
+        c.pause()
+        time.sleep(0.5)     # messages already sent may still arrive
+        before = c.status()
+        time.sleep(0.5)
+        self.assertEqual(c.status(), before)
+        self.assertEqual(before["state"], "paused")
+        self.assertLess(before["found"], 108448)
+        c.resume()
+        thread.join(30)
+        self.assertEqual((c.state, c.found), ("complete", 108448))
+
+    def test_pause_is_not_counted_in_timeout(self):
+        c = Coordinator(endless(), 1, timeout=1)
+        thread = self.run_in_thread(c)
+        c.pause()
+        time.sleep(1.5)
+        self.assertEqual(c.status()["state"], "paused")
+        c.resume()
+        thread.join(5)
+        self.assertEqual(c.state, "timeout")
+        self.assertLess(c.status()["elapsed"], 1.5)
+
+    def test_stop_works_from_pause(self):
+        c = Coordinator(endless(), 2)
+        thread = self.run_in_thread(c)
+        c.pause()
+        c.stop()
+        thread.join(5)
+        self.assertFalse(thread.is_alive())
+        self.assertEqual(c.state, "stopped by user")
+
+    def test_buttons_after_the_end_change_nothing(self):
+        c = Coordinator(load(SITUATIONS / "vo1.json"), 1)
+        c.run()
+        for button in (c.pause, c.resume, c.stop):
+            button()
+        self.assertEqual(c.state, "complete")
+
+
 class TestRunWorker(unittest.TestCase):
     def test_exception_is_sent_to_the_coordinator(self):
-        # run_worker turns Ctrl+C off, the tests need it back
-        self.addCleanup(signal.signal, signal.SIGINT, signal.getsignal(signal.SIGINT))
         tasks, messages = queue.Queue(), queue.Queue()
-        tasks.put([])
-        run_worker(1, {"broken": True}, tasks, messages, threading.Event())
+        tasks.put((1, []))
+        run_worker(1, {"broken": True}, tasks, messages, threading.Event(), threading.Event())
         kinds = [messages.get()[1] for _ in range(messages.qsize())]
         self.assertEqual(kinds, ["start", "error"])
 

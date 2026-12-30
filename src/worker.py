@@ -1,5 +1,8 @@
 """Worker process: search for valid schedules using backtracking."""
+import multiprocessing
+import os
 import signal
+import threading
 import time
 import traceback
 from itertools import combinations
@@ -7,7 +10,7 @@ from itertools import combinations
 from rules import is_valid
 
 BATCH_SIZE = 500        # schedules sent in one message at most
-CHECK_INTERVAL = 0.1    # seconds between two checks of the stop event
+CHECK_INTERVAL = 0.1    # seconds between two checks of the events
 MAX_SAVED = 10000       # schedules kept in memory, the others are only counted
 
 
@@ -64,19 +67,32 @@ def find_impossible_day(situation):
     return None
 
 
-def run_worker(number, situation, tasks, messages, stop):
-    """
-    Main function of a worker process.
-    :param number: number of the worker, it is part of every message
-    :param situation: validated situation
-    :param tasks: queue of schedule beginnings, None means there is no more work
-    :param messages: queue for messages (number, kind, data) to the coordinator
-    :param stop: event set by the coordinator when the search has to stop
-    """
+def process_main(*arguments):
+    """Main function of a worker process, it has the same parameters as run_worker."""
     # Ctrl+C is handled by the main process, which then stops the workers.
     signal.signal(signal.SIGINT, signal.SIG_IGN)
+    threading.Thread(target=exit_with_parent, daemon=True).start()
+    run_worker(*arguments)
+
+
+def exit_with_parent():
+    """Ends this process if the main process was killed and could not stop it."""
+    multiprocessing.parent_process().join()
+    os._exit(1)
+
+
+def run_worker(number, situation, tasks, messages, stop, paused):
+    """
+    Searches the tasks and reports how it ended.
+    :param number: number of the worker, it is part of every message
+    :param situation: validated situation
+    :param tasks: queue of (task number, schedule beginning), None means no more work
+    :param messages: queue for messages (number, kind, data) to the coordinator
+    :param stop: event, it is set when the search has to stop
+    :param paused: event, it is set while the search is paused
+    """
     try:
-        Worker(number, situation, tasks, messages, stop).run()
+        Worker(number, situation, tasks, messages, stop, paused).run()
     except Stopped:
         pass
     except Exception:
@@ -88,12 +104,13 @@ def run_worker(number, situation, tasks, messages, stop):
 class Worker:
     """Takes tasks from the queue and sends the schedules found in batches."""
 
-    def __init__(self, number, situation, tasks, messages, stop):
+    def __init__(self, number, situation, tasks, messages, stop, paused):
         self.number = number
         self.situation = situation
         self.tasks = tasks
         self.messages = messages
         self.stop = stop
+        self.paused = paused
         self.batch = []
         self.count = 0          # schedules found since the last message
         self.saved = 0          # schedules sent so far, the others are only counted
@@ -101,9 +118,9 @@ class Worker:
 
     def run(self):
         """Searches all tasks until None comes from the queue."""
-        for task in iter(self.tasks.get, None):
+        for task, beginning in iter(self.tasks.get, None):
             self.messages.put((self.number, "start", task))
-            for schedule in search(self.situation, task, self.checkpoint):
+            for schedule in search(self.situation, beginning, self.checkpoint):
                 self.count += 1
                 if self.saved < MAX_SAVED:
                     self.saved += 1
@@ -114,14 +131,15 @@ class Worker:
             self.messages.put((self.number, "done", task))
 
     def checkpoint(self):
-        """Every CHECK_INTERVAL sends the batch and checks the stop event."""
-        now = time.monotonic()
-        if now < self.next_check:
+        """Every CHECK_INTERVAL sends the batch, waits during a pause and checks the end."""
+        if time.monotonic() < self.next_check:
             return
-        self.next_check = now + CHECK_INTERVAL
+        self.send_batch()
+        while self.paused.is_set() and not self.stop.is_set():
+            time.sleep(CHECK_INTERVAL)
         if self.stop.is_set():
             raise Stopped
-        self.send_batch()
+        self.next_check = time.monotonic() + CHECK_INTERVAL
 
     def send_batch(self):
         """Sends the schedules found since the last message."""
