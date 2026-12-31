@@ -1,7 +1,7 @@
 import unittest
 
 from helpers import SITUATIONS, make_situation
-from config import load
+from config import load, prepare
 
 
 class TestConfig(unittest.TestCase):
@@ -43,6 +43,16 @@ class TestConfig(unittest.TestCase):
             make_situation([], day_count=0)
         with self.assertRaises(ValueError):
             make_situation([], start="2027-02-30")
+        with self.assertRaises(ValueError):
+            make_situation([], day_count=101)
+
+    def test_reserved_name_and_invalid_wish(self):
+        with self.assertRaises(ValueError):
+            make_situation([], doctors={"everyone": []})
+        s = make_situation([])
+        for wish in ({"who": "Nobody"}, {"who": "Adam", "shift": "morning"}, {"shift": "day"}):
+            with self.subTest(wish), self.assertRaises(ValueError):
+                prepare({**s, "wishes": [wish]})
 
 
 if __name__ == "__main__":

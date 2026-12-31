@@ -5,6 +5,7 @@ from datetime import date, timedelta
 WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 SHIFTS = ["day", "night"]
 PERIODS = ["day", "week", "total"]
+MAX_DAYS = 100
 
 # Required and optional fields of every rule type.
 TIME_FIELDS = {"weekdays", "from", "to", "except", "shift"}
@@ -37,13 +38,18 @@ def prepare(situation):
     for key in ("doctors", "start", "day_count", "staffing", "rules"):
         check(key in situation, f"The situation is missing '{key}'.")
     check(len(situation["doctors"]) > 0, "Enter at least one doctor.")
+    check("everyone" not in situation["doctors"], "A doctor cannot be named 'everyone'.")
     check_number(situation["day_count"], 1, "Number of days")
+    check(situation["day_count"] <= MAX_DAYS, f"Number of days can be at most {MAX_DAYS}.")
     check_date(situation["start"])
     for day_type in ("weekday", "weekend"):
         for shift in SHIFTS:
             check_number(situation["staffing"][day_type][shift], 0, "Number of doctors in a slot")
     for rule in situation["rules"]:
         check_rule(rule, situation["doctors"])
+    for wish in situation.get("wishes", []):
+        # A wish has the same fields as a ban, it says when the doctor wants to work.
+        check_rule({**wish, "type": "ban"}, situation["doctors"])
     situation["slots"] = create_slots(situation)
     return situation
 

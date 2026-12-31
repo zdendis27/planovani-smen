@@ -1,8 +1,9 @@
 """Controls the runs: start, pause, resume, restart, quit. It computes nothing itself."""
 import threading
 
-from coordinator import Coordinator
+from coordinator import Coordinator, check_settings
 from log import RunLog, summarize
+from rules import against_wishes
 
 
 class Application:
@@ -27,6 +28,8 @@ class Application:
 
     def restart(self, situation, processes, limit=None, timeout=None):
         """Stops the current run and starts again from the beginning."""
+        # Wrong settings must not stop the current run.
+        check_settings(processes, limit, timeout)
         with self.lock:
             self.stop_and_wait()
             self.launch(situation, processes, limit, timeout)
@@ -46,12 +49,35 @@ class Application:
 
     def status(self):
         """Returns the current state of the run as a dictionary."""
-        return self.coordinator.status() if self.coordinator else {"state": "ready"}
+        if self.coordinator is None:
+            return {"state": "ready"}
+        return {"run": self.log.path.stem, **self.coordinator.status()}
 
-    def history(self):
-        """Returns summaries of all logged runs, the newest first."""
+    def schedule(self, index):
+        """
+        Prepares one of the saved schedules for the table on the page.
+        :param index: order of the schedule, the ones that respect the wishes are first
+        :return: dictionary with the number of saved schedules and the slots
+        """
+        if self.coordinator is None:
+            return {"count": 0}
+        situation = self.coordinator.situation
+        with self.coordinator.lock:
+            schedules = list(self.coordinator.schedules)
+        if not 0 <= index < len(schedules):
+            return {"count": len(schedules)}
+        if situation.get("wishes"):
+            schedules.sort(key=lambda schedule: against_wishes(situation, schedule))
+        slots = [{**slot, "doctors": doctors}
+                 for slot, doctors in zip(situation["slots"], schedules[index])]
+        return {"count": len(schedules), "slots": slots,
+                "has_wishes": bool(situation.get("wishes")),
+                "against_wishes": against_wishes(situation, schedules[index])}
+
+    def history(self, count=10):
+        """Returns summaries of the last logged runs, the newest first."""
         runs = []
-        for path in sorted(self.log_folder.glob("*.jsonl"), reverse=True):
+        for path in sorted(self.log_folder.glob("*.jsonl"), reverse=True)[:count]:
             run = summarize(path)
             if self.is_running() and path == self.log.path:
                 run["state"] = "running"

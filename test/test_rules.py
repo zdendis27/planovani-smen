@@ -1,7 +1,7 @@
 import unittest
 
 from helpers import make_situation
-from rules import is_valid, is_whole_schedule_valid
+from rules import against_wishes, is_valid, is_whole_schedule_valid
 
 A, B, C = ("Adam",), ("Barbora",), ("Cyril",)
 
@@ -83,6 +83,12 @@ class TestRules(unittest.TestCase):
         s = make_situation([{"type": "ban", "who": "Adam", "weekdays": ["mon"]}])
         self.assertFalse(is_whole_schedule_valid(s, [A, B, C, B]))
         self.assertTrue(is_whole_schedule_valid(s, [C, B, A, B]))
+
+    def test_against_wishes(self):
+        s = make_situation([])
+        s["wishes"] = [{"who": "Adam", "shift": "night"}, {"who": "Barbora", "weekdays": ["tue"]}]
+        self.assertEqual(against_wishes(s, [B, A, B, A]), 1)    # Barbora on Monday
+        self.assertEqual(against_wishes(s, [A, B, A, C]), 3)
 
 
 if __name__ == "__main__":

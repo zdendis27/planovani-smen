@@ -116,6 +116,19 @@ def is_valid(situation, schedule):
                for rule in situation["rules"] if applies_to(rule, slot))
 
 
+def against_wishes(situation, schedule):
+    """
+    Counts how many times a doctor works at a time they did not wish for.
+    Wishes never exclude a schedule, they only decide which one is shown first.
+    :param situation: validated situation
+    :param schedule: complete schedule
+    :return: number of slots against the wishes, 0 is the best
+    """
+    return sum(wish["who"] in doctors and not applies_to(wish, slot)
+               for wish in situation.get("wishes", [])
+               for slot, doctors in zip(situation["slots"], schedule))
+
+
 def is_whole_schedule_valid(situation, schedule):
     """Checks the schedule from the beginning, slot by slot."""
     return all(is_valid(situation, schedule[:i]) for i in range(1, len(schedule) + 1))

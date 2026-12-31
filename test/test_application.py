@@ -53,6 +53,20 @@ class TestApplication(unittest.TestCase):
         self.assertEqual([run["state"] for run in self.app.history()],
                          ["complete", "stopped by user"])
 
+    def test_wrong_restart_does_not_stop_the_current_run(self):
+        self.app.start(endless(), 1)
+        with self.assertRaises(ValueError):
+            self.app.restart(endless(), 0)
+        self.assertEqual(self.app.status()["state"], "running")
+
+    def test_schedules_are_sorted_by_wishes(self):
+        s = load(SITUATIONS / "vo1.json")
+        s["wishes"] = [{"who": "Adam", "shift": "night"}]
+        self.app.start(s, 2)
+        self.wait_for_end()
+        broken = [self.app.schedule(i)["against_wishes"] for i in range(4)]
+        self.assertEqual(broken, [0, 1, 1, 2])
+
     def test_quit_from_pause_leaves_no_process(self):
         self.app.start(endless(), 3)
         self.app.pause()

@@ -6,12 +6,24 @@ import time
 import traceback
 from collections import deque
 
+from config import check, check_number
 from worker import MAX_SAVED, extensions, find_impossible_day, process_main
 
 TASKS_PER_PROCESS = 8   # more tasks than processes, so that nobody waits for the slowest one
 QUEUE_SIZE = 100        # messages waiting for the coordinator, it saves memory
 STOP_TIME = 2           # seconds the workers have to end on their own
+MAX_PROCESSES = 32      # more of them would only overload the computer
 PROGRESS_INTERVAL = 5   # seconds between two progress records in the log
+
+
+def check_settings(processes, limit, timeout):
+    """Raises ValueError if the settings of a run are not valid."""
+    check_number(processes, 1, "Number of processes")
+    check(processes <= MAX_PROCESSES, f"Number of processes can be at most {MAX_PROCESSES}.")
+    if limit is not None:
+        check_number(limit, 1, "Limit")
+    if timeout is not None:
+        check(type(timeout) in (int, float) and timeout > 0, "Timeout must be greater than 0.")
 
 
 def split(situation, wanted):
@@ -44,9 +56,7 @@ class Coordinator:
         :param limit: stop after this number of schedules, None means find all
         :param timeout: stop after this number of seconds, None means no time limit
         """
-        for name, value in (("processes", processes), ("limit", limit), ("timeout", timeout)):
-            if value is not None and value <= 0:
-                raise ValueError(f"Setting '{name}' must be greater than 0.")
+        check_settings(processes, limit, timeout)
         self.situation = situation
         self.processes = processes
         self.limit = limit
@@ -104,6 +114,7 @@ class Coordinator:
             return {
                 "state": self.state,
                 "found": self.found,
+                "saved": len(self.schedules),
                 "elapsed": self.elapsed(),
                 "tasks_done": self.tasks_done,
                 "tasks_total": self.tasks_total,

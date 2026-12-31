@@ -2,35 +2,32 @@
 
 Školní projekt z předmětu PV, SPŠE Ječná. Program hledá přípustné rozpisy služeb lékařů podle zadaných pravidel.
 
-**Stav:** rozpracováno. Hotové je hledání ve více procesech, jeho ovládání a log.
+**Stav:** rozpracováno. Hotové je hledání ve více procesech, jeho ovládání, log a webová stránka.
 
 ## Spuštění
 
 Stačí Python 3.9 nebo novější, nic se neinstaluje.
 
-```
-py src/main.py situations/vo1.json
-```
+- **Windows:** dvojklik na `start.bat`, nebo příkaz `py src/main.py`
+- **Mac:** `python3 src/main.py`
 
-Na Macu použijte `python3` místo `py`. Po spuštění se nic nepočítá, program čeká na příkaz.
+V prohlížeči se otevře stránka `http://127.0.0.1:8765/`. Je dostupná jen z tohoto počítače. Druhé spuštění jen otevře stránku už běžící aplikace.
 
-| Nastavení | Význam |
+## Ovládání
+
+1. V části **Situation** načtěte uloženou situaci, nebo vyplňte vlastní lékaře, pravidla a přání.
+2. V části **Search** vyberte, co hledat: všechny rozpisy, daný počet, nebo co nejvíc za daný čas.
+3. Stiskněte **Start**. Stav výpočtu a činnost procesů se obnovují každou sekundu.
+
+| Tlačítko | Co udělá |
 |---|---|
-| `--processes 4` | počet výpočetních procesů, výchozí je počet jader minus jedno |
-| `--limit 10` | zastaví se po 10 nalezených rozpisech |
-| `--timeout 5` | zastaví se po 5 sekundách |
+| Pause, Resume | pozastaví a obnoví výpočet |
+| Restart | ukončí výpočet a začne znovu s tím, co je ve formuláři |
+| Save | uloží situaci do složky `situations` |
+| Show log | ukáže posledních 10 běhů a jak skončily |
+| Quit application | ukončí výpočet i celý program |
 
-Bez `--limit` a `--timeout` se hledají všechny rozpisy.
-
-| Příkaz | Co udělá |
-|---|---|
-| `start` | zahájí hledání |
-| `status` | ukáže stav výpočtu a činnost procesů |
-| `pause`, `resume` | pozastaví a obnoví výpočet |
-| `restart` | znovu načte soubor a začne od začátku |
-| `show` | vypíše nejvýš 10 nalezených rozpisů |
-| `log` | vypíše posledních 10 běhů a jak skončily |
-| `quit` | ukončí výpočet i celý program |
+Spočítají se všechny rozpisy, k prohlížení se jich ukládá nejvýš 10 000. Přání žádný rozpis nevyřadí, jen řadí ty uložené.
 
 Log každého běhu je ve složce `data/logs`, jeden soubor na běh.
 

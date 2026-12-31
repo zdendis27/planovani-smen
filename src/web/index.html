@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hospital shift planner</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <h1>Hospital shift planner</h1>
+    <button id="quit" class="danger">Quit application</button>
+  </header>
+  <p id="message" role="alert" hidden></p>
+
+  <main>
+    <section id="run">
+      <h2>Search</h2>
+      <div class="row">
+        <label>Find
+          <select id="mode">
+            <option value="all">all schedules</option>
+            <option value="limit">a limited number of schedules</option>
+            <option value="timeout">as many as possible in a time limit</option>
+          </select>
+        </label>
+        <label id="value-label" hidden><span id="value-name"></span>
+          <input id="value" type="number" min="1" value="10">
+        </label>
+        <label>Processes <input id="processes" type="number" min="1" max="32" value="4"></label>
+      </div>
+      <div class="row">
+        <button id="start" class="primary">Start</button>
+        <button id="pause">Pause</button>
+        <button id="resume">Resume</button>
+        <button id="restart">Restart</button>
+      </div>
+      <p><strong id="state">Ready</strong> <span id="explanation"></span></p>
+      <p id="numbers"></p>
+      <progress id="progress" value="0" max="1" aria-label="Finished tasks"></progress>
+      <ul id="processes-list"></ul>
+    </section>
+
+    <section id="result">
+      <h2>Schedules</h2>
+      <div class="row" id="pager" hidden>
+        <button id="previous">Previous</button>
+        <label>Schedule <input id="index" type="number" min="1" value="1"></label>
+        <span id="count"></span>
+        <button id="next">Next</button>
+      </div>
+      <p id="wishes-info"></p>
+      <div id="schedule">No schedule yet. Fill in the situation and press Start.</div>
+    </section>
+
+    <section id="situation">
+      <h2>Situation</h2>
+      <div class="row">
+        <label>Saved situations <select id="saved"></select></label>
+        <button id="load">Load</button>
+        <label>File name <input id="file-name" placeholder="my_hospital"></label>
+        <button id="save">Save</button>
+      </div>
+      <div class="row">
+        <label class="wide">Title <input id="title"></label>
+        <label>First day <input id="start-date" type="date"></label>
+        <label>Number of days <input id="day-count" type="number" min="1" max="100"></label>
+      </div>
+
+      <h3>Doctors needed</h3>
+      <div class="row">
+        <label>Weekday, day <input id="weekday-day" type="number" min="0"></label>
+        <label>Weekday, night <input id="weekday-night" type="number" min="0"></label>
+        <label>Weekend, day <input id="weekend-day" type="number" min="0"></label>
+        <label>Weekend, night <input id="weekend-night" type="number" min="0"></label>
+      </div>
+
+      <h3>Doctors</h3>
+      <div id="doctors"></div>
+      <button id="add-doctor">Add doctor</button>
+
+      <h3>Rules</h3>
+      <p class="hint">A schedule must meet all of them. No other rules are applied.</p>
+      <div id="rules"></div>
+      <div class="row">
+        <label>New rule <select id="new-rule"></select></label>
+        <button id="add-rule">Add rule</button>
+      </div>
+
+      <h3>Wishes</h3>
+      <p class="hint">When a doctor would like to work. Wishes only sort the saved schedules.</p>
+      <div id="wishes"></div>
+      <button id="add-wish">Add wish</button>
+    </section>
+
+    <section>
+      <h2>Previous runs</h2>
+      <button id="show-history">Show log</button>
+      <ul id="history"></ul>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>
