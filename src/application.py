@@ -1,8 +1,10 @@
 """Controls the runs: start, pause, resume, restart, quit. It computes nothing itself."""
 import threading
 
+from config import check
 from coordinator import Coordinator, check_settings
 from log import RunLog, summarize
+from replacement import find_replacement
 from rules import against_wishes
 
 
@@ -73,6 +75,11 @@ class Application:
         return {"count": len(schedules), "slots": slots,
                 "has_wishes": bool(situation.get("wishes")),
                 "against_wishes": against_wishes(situation, schedules[index])}
+
+    def replacement(self, schedule, slot, doctor):
+        """Finds a replacement in the schedule shown on the page, see find_replacement."""
+        check(self.coordinator is not None, "Start the search first.")
+        return find_replacement(self.coordinator.situation, schedule, slot, doctor)
 
     def history(self, count=10):
         """Returns summaries of the last logged runs, the newest first."""

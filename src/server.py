@@ -77,6 +77,9 @@ class WebServer(ThreadingHTTPServer):
     def resume(self, data):
         self.app.resume()
 
+    def replacement(self, data):
+        return self.app.replacement(data["schedule"], data["slot"], data["doctor"])
+
     def quit(self, data):
         self.app.quit()
         # shutdown() waits for the server, so it must be called from another thread.
@@ -85,7 +88,7 @@ class WebServer(ThreadingHTTPServer):
     GET = {"/status": get_status, "/schedule": get_schedule, "/history": get_history,
            "/situations": get_situations, "/situation": get_situation}
     POST = {"/start": start, "/restart": restart, "/pause": pause, "/resume": resume,
-            "/save": save, "/quit": quit}
+            "/save": save, "/replacement": replacement, "/quit": quit}
 
 
 class Handler(BaseHTTPRequestHandler):

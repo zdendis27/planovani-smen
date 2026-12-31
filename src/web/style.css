@@ -92,4 +92,14 @@ th { background: var(--back); font-weight: 600; }
 th:first-child { width: 60px; }
 .date { font-size: 13px; font-weight: 400; white-space: nowrap; }
 tr.night td { background: var(--night); }
-td div + div { margin-top: 2px; }
+td button { border: 0; padding: 1px 4px; background: none; text-align: left; }
+td button:hover:enabled { background: white; text-decoration: underline; }
+td button.changed { background: #ffe08a; font-weight: 600; }
+
+#replacement {
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border-left: 4px solid var(--accent);
+  background: var(--back);
+}
+#replacement p { margin: 0 0 8px; }

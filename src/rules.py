@@ -111,9 +111,25 @@ def is_valid(situation, schedule):
     :param schedule: schedule with at least one slot filled
     :return: True if all rules are met
     """
+    return first_broken(situation, schedule) is None
+
+
+def first_broken(situation, schedule):
+    """Returns the first rule broken by the last slot, or None."""
     slot = situation["slots"][len(schedule) - 1]
-    return all(RULE_FUNCTIONS[rule["type"]](rule, situation, schedule)
-               for rule in situation["rules"] if applies_to(rule, slot))
+    for rule in situation["rules"]:
+        if applies_to(rule, slot) and not RULE_FUNCTIONS[rule["type"]](rule, situation, schedule):
+            return rule
+    return None
+
+
+def broken_rule(situation, schedule):
+    """Checks the schedule from the beginning, returns the first broken rule or None."""
+    for i in range(1, len(schedule) + 1):
+        rule = first_broken(situation, schedule[:i])
+        if rule:
+            return rule
+    return None
 
 
 def against_wishes(situation, schedule):
@@ -130,5 +146,5 @@ def against_wishes(situation, schedule):
 
 
 def is_whole_schedule_valid(situation, schedule):
-    """Checks the schedule from the beginning, slot by slot."""
-    return all(is_valid(situation, schedule[:i]) for i in range(1, len(schedule) + 1))
+    """Returns True if no slot of the schedule breaks a rule."""
+    return broken_rule(situation, schedule) is None

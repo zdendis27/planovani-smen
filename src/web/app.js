@@ -54,6 +54,7 @@ let wishes = [];
 let shownRun = "";      // run whose schedule is in the table
 let lastState = "";
 let index = 0;          // order of the schedule in the table
+let shownSlots = [];    // slots in the table, a replacement changes them only here
 let statusTimer = null;
 
 const byId = (id) => document.getElementById(id);
@@ -82,14 +83,16 @@ async function request(path, data) {
 
 /** Runs a function after a click and shows its error, if there is any. */
 function onClick(id, action) {
-  byId(id).addEventListener("click", async () => {
-    showMessage("");
-    try {
-      await action();
-    } catch (error) {
-      showMessage(error.message);
-    }
-  });
+  byId(id).addEventListener("click", () => runAction(action));
+}
+
+async function runAction(action) {
+  showMessage("");
+  try {
+    await action();
+  } catch (error) {
+    showMessage(error.message);
+  }
 }
 
 function showMessage(text) {
@@ -320,6 +323,8 @@ function showStatus(status) {
 async function showSchedule() {
   const schedule = await request(`/schedule?index=${index}`);
   byId("pager").hidden = schedule.count === 0;
+  byId("lucky-hint").hidden = schedule.count === 0;
+  byId("replacement").hidden = true;
   byId("wishes-info").textContent = "";
   if (!schedule.slots) {
     byId("schedule").textContent = "No schedule to show.";
@@ -330,19 +335,32 @@ async function showSchedule() {
   if (schedule.has_wishes) {
     byId("wishes-info").textContent = `Shifts against wishes: ${schedule.against_wishes}`;
   }
+  shownSlots = schedule.slots;
+  drawSchedule();
+}
+
+/** Draws the shown schedule. The changed slot and doctor are highlighted. */
+function drawSchedule(changedSlot, changedDoctor) {
   // One table for every 7 days. A day has two slots, so it is 14 slots.
   const tables = [];
-  for (let first = 0; first < schedule.slots.length; first += 14) {
-    tables.push(createTable(schedule.slots.slice(first, first + 14)));
+  for (let first = 0; first < shownSlots.length; first += 14) {
+    tables.push(createTable(shownSlots.slice(first, first + 14), changedSlot, changedDoctor));
   }
   byId("schedule").replaceChildren(...tables);
 }
 
-function createTable(slots) {
+function createTable(slots, changedSlot, changedDoctor) {
   const days = slots.filter((slot) => slot.shift === "day");
+  const createName = (slot, name) => {
+    const position = shownSlots.indexOf(slot);
+    const button = create("button", { title: `Give ${name} a day off` }, name);
+    if (position === changedSlot && name === changedDoctor) button.className = "changed";
+    button.onclick = () => runAction(() => giveDayOff(position, name));
+    return create("div", {}, button);
+  };
   const row = (shift, label) => create("tr", { className: shift }, create("th", {}, label),
     ...slots.filter((slot) => slot.shift === shift).map((slot) => create("td", {},
-      ...slot.doctors.map((name) => create("div", {}, name)))));
+      ...slot.doctors.map((name) => createName(slot, name)))));
   return create("table", {},
     create("tr", {}, create("th", {}, "Shift"),
       ...days.map((slot) => create("th", {}, slot.weekday,
@@ -361,6 +379,72 @@ async function goTo(newIndex) {
   const last = Number(byId("index").max) - 1;
   index = Math.min(Math.max(newIndex || 0, 0), last);
   await showSchedule();
+}
+
+// ---------- Lucky day ----------
+
+/** Asks for a replacement. Without a slot the server chooses a random shift. */
+async function giveDayOff(slot = null, doctor = null) {
+  const schedule = shownSlots.map((s) => s.doctors);
+  const result = await request("/replacement", { schedule, slot, doctor });
+  if (result.candidates.length > 0) useReplacement(result, result.candidates[0]);
+  else showReplacement(result, null);
+}
+
+/** Puts the chosen candidate into the table. */
+function useReplacement(result, candidate) {
+  const slot = shownSlots[result.slot];
+  // The shift can already belong to another candidate the user tried before.
+  const current = result.used ?? result.doctor;
+  slot.doctors = slot.doctors.map((name) => (name === current ? candidate.name : name));
+  result.used = candidate.name;
+  drawSchedule(result.slot, candidate.name);
+  if (byId("wishes-info").textContent !== "") {
+    byId("wishes-info").textContent = `Shifts against wishes: ${candidate.against_wishes}`;
+  }
+  showReplacement(result, candidate);
+}
+
+/** Explains the change, offers the other candidates and the reasons why the rest cannot. */
+function showReplacement(result, chosen) {
+  const slot = shownSlots[result.slot];
+  const text = `${result.doctor} gets a day off on ${slot.weekday} ${slot.date} (${slot.shift}).`;
+  const box = byId("replacement");
+  box.replaceChildren(create("p", {}, create("strong", {}, text), chosen
+    ? ` ${chosen.name} takes the shift and now has ${chosen.shifts} in total.`
+    : " Nobody can take the shift, so the schedule stays as it was."));
+
+  const others = result.candidates.filter((c) => c !== chosen).map((candidate) => {
+    const button = create("button", {}, `${candidate.name} (${candidate.shifts})`);
+    button.onclick = () => useReplacement(result, candidate);
+    return button;
+  });
+  if (others.length > 0) {
+    box.append(create("div", { className: "row" },
+      "Others who can, with their shifts:", ...others));
+  }
+  if (result.blocked.length > 0) {
+    box.append(create("details", { open: chosen === null },
+      create("summary", {}, "Who cannot and why"),
+      create("ul", {}, ...result.blocked.map(
+        ({ name, rule }) => create("li", {}, `${name}: ${describeRule(rule)}`)))));
+  }
+  if (chosen) {
+    const back = create("button", {}, "Show the original schedule");
+    back.onclick = () => runAction(showSchedule);
+    box.append(back);
+  }
+  box.hidden = false;
+}
+
+/** Describes a rule in words, for example "Number of shifts (who: Eva, at most: 3)". */
+function describeRule(rule) {
+  const { type, ...fields } = rule;
+  const parts = Object.entries(fields).map(([field, value]) => {
+    const text = CHOICES[field]?.[value] ?? [value].flat().join(", ");
+    return `${LABELS[field].split(" (")[0].toLowerCase()}: ${text}`;
+  });
+  return `${RULES[type].label} (${parts.join("; ")})`;
 }
 
 // ---------- Buttons ----------
@@ -411,6 +495,7 @@ onClick("add-wish", () => {
 });
 onClick("previous", () => goTo(index - 1));
 onClick("next", () => goTo(index + 1));
+onClick("lucky", () => giveDayOff());
 onClick("show-history", async () => {
   const runs = await request("/history");
   byId("history").replaceChildren(...runs.map((run) => {

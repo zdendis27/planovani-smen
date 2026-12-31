@@ -59,6 +59,15 @@ class TestServer(unittest.TestCase):
         self.assertEqual((schedule["count"], len(schedule["slots"])), (4, 4))
         self.assertEqual(len(schedule["slots"][0]["doctors"]), 1)
         self.assertEqual(self.request("/history")[1][0]["state"], "complete")
+        shown = [slot["doctors"] for slot in schedule["slots"]]
+        code, result = self.request("/replacement", {"schedule": shown, "slot": None,
+                                                     "doctor": None})
+        self.assertEqual((code, result["candidates"]), (200, []))   # VO1 has only two doctors
+        self.assertEqual(len(result["blocked"]), 1)
+
+    def test_replacement_without_a_run_is_refused(self):
+        data = {"schedule": [["Adam"]], "slot": 0, "doctor": "Adam"}
+        self.assertEqual(self.request("/replacement", data)[0], 400)
 
     def test_wrong_input_is_refused(self):
         wrong = [
