@@ -2,7 +2,7 @@
 
 Školní projekt z předmětu PV, SPŠE Ječná. Program hledá přípustné rozpisy služeb lékařů podle zadaných pravidel.
 
-**Stav:** rozpracováno. Hotové je hledání ve více procesech, jeho ovládání, log, webová stránka a šťastná náhoda.
+Podrobný popis, formát dat a výsledky testů jsou v [dokumentaci](doc/dokumentace.md).
 
 ## Spuštění
 
