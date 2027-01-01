@@ -61,7 +61,13 @@ class WebServer(ThreadingHTTPServer):
         path = self.situation_path(data["name"])
         prepare(dict(data["situation"]))    # only a check, the copy is not needed
         text = json.dumps(data["situation"], ensure_ascii=False, indent=2)
-        path.write_text(text + "\n", encoding="utf-8")
+        # The old file is replaced only after the new one is complete, a full disk cannot damage it.
+        temporary = path.with_suffix(".tmp")
+        try:
+            temporary.write_text(text + "\n", encoding="utf-8")
+            os.replace(temporary, path)
+        finally:
+            temporary.unlink(missing_ok=True)
 
     def start(self, data):
         self.app.start(prepare(data["situation"]), data["processes"],

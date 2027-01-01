@@ -4,6 +4,7 @@ import threading
 import time
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
@@ -90,6 +91,19 @@ class TestServer(unittest.TestCase):
         self.assertEqual(self.request("/save", {"name": "my_test", "situation": self.vo1})[0], 200)
         self.assertEqual(self.request("/situations")[1], ["my_test"])
         self.assertEqual(self.request("/situation?name=my_test")[1], self.vo1)
+
+    def test_failed_save_keeps_the_old_file(self):
+        def full_disk(path, text, **options):
+            path.open("w").close()
+            raise OSError("No space left on device")
+
+        self.request("/save", {"name": "my_test", "situation": self.vo1})
+        with patch.object(Path, "write_text", full_disk):
+            code, answer = self.request("/save", {"name": "my_test", "situation": self.vo1})
+        self.assertEqual(code, 400)
+        self.assertIn("No space left", answer["error"])
+        self.assertEqual(self.request("/situation?name=my_test")[1], self.vo1)
+        self.assertEqual(list(self.folder.glob("*.tmp")), [])
 
     def test_file_name_cannot_leave_the_folder(self):
         for name in ("../secret", "a/b", "", "C:\\x"):

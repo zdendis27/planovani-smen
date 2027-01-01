@@ -61,7 +61,7 @@ button:disabled { opacity: 0.45; cursor: default; }
 .primary:hover:enabled { background: #095955; }
 .danger { color: var(--danger); border-color: var(--danger); }
 
-#message {
+#message, #log-error {
   max-width: 1068px;
   margin: 0 auto;
   padding: 10px 14px;

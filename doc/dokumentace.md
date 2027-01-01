@@ -442,6 +442,8 @@ Každý běh má vlastní soubor v `data/logs`, pojmenovaný podle času spušt�
 
 Každá událost se hned vynuceně zapíše na disk (`fsync`), aby zůstala i po výpadku. Chybí-li `run ended`, stránka označí běh jako `not ended properly` a ukáže nedokončené úkoly procesů. Výpočet po pádu nepokračuje, je třeba ho spustit znovu.
 
+Když log nejde zapsat, například na plný disk, výpočet běží dál a stránka zobrazí upozornění. Do konce běhu se pak už nic nezapisuje.
+
 ## 7. Instalace, spuštění a použití
 
 1. Nainstalujte Python 3.9 nebo novější.
@@ -465,7 +467,9 @@ Popis všech tlačítek je v [README](../README.md).
 | `Number of processes can be at most 32.` | příliš mnoho procesů | zadat 1 až 32 |
 | výsledek 0 a datum | uvedený den nelze obsadit | uvolnit pravidla nebo snížit počet lékařů ve službě |
 | `Process … ended unexpectedly.` | pracovní proces byl ukončen zvenku nebo spadl | spustit znovu; úkol procesu je v logu |
-| `not ended properly` v historii | spadl celý program nebo počítač | spustit znovu |
+| `The log cannot be written…` | plný disk nebo chybí právo k zápisu | výpočet běží dál bez logu; uvolnit místo, další běh se zase zapíše |
+| `No space left on device` při ukládání situace | plný disk | uvolnit místo a uložit znovu, původní soubor zůstal beze změny |
+| `not ended properly` v historii | spadl celý program nebo počítač, nebo log nešlo dopsat | spustit znovu |
 | okno `start.bat` píše, že nezná `python` | Python není nainstalovaný nebo není v `PATH` | nainstalovat Python a zaškrtnout přidání do `PATH` |
 
 Po chybě pracovního procesu se výsledek nikdy neoznačí jako úplný.
@@ -478,7 +482,7 @@ Po chybě pracovního procesu se výsledek nikdy neoznačí jako úplný.
 py -m unittest discover test
 ```
 
-Dne 1. 1. 2027 prošlo všech **69 testů** za 14 s (macOS, Apple M4, Python 3.9.6).
+Dne 1. 1. 2027 prošlo všech **73 testů** za 16 s (macOS, Apple M4, Python 3.9.6).
 
 | Soubor | Co ověřuje |
 |---|---|
@@ -486,7 +490,7 @@ Dne 1. 1. 2027 prošlo všech **69 testů** za 14 s (macOS, Apple M4, Python 3.9
 | `test_rules.py` | každý typ pravidla, splnění i porušení |
 | `test_worker.py` | hledání a srovnání s vyzkoušením úplně všech možností |
 | `test_coordinator.py` | rozdělení práce, limit, čas, pauza, pád procesu |
-| `test_application.py` | start, restart, ukončení z pauzy, log po zabití programu |
+| `test_application.py` | start, restart, ukončení z pauzy, log po zabití programu, plný disk |
 | `test_server.py` | celý běh přes HTTP, chybné vstupy, druhá aplikace |
 | `test_replacement.py` | náhrada nikdy neporuší pravidlo |
 

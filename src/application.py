@@ -53,7 +53,8 @@ class Application:
         """Returns the current state of the run as a dictionary."""
         if self.coordinator is None:
             return {"state": "ready"}
-        return {"run": self.log.path.stem, **self.coordinator.status()}
+        return {"run": self.log.path.stem, "log_error": self.log.error,
+                **self.coordinator.status()}
 
     def schedule(self, index):
         """

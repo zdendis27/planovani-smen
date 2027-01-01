@@ -5,6 +5,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from helpers import ROOT, SITUATIONS, endless
 from application import Application
@@ -74,6 +75,29 @@ class TestApplication(unittest.TestCase):
         self.app.quit()
         self.assertLess(time.monotonic() - start, 4)
         self.assertEqual(multiprocessing.active_children(), [])
+
+    def test_full_disk_does_not_stop_the_search(self):
+        with patch("log.os.fsync", side_effect=OSError("No space left on device")):
+            self.app.start(load(SITUATIONS / "vo1.json"), 2)
+            self.wait_for_end()
+        status = self.app.status()
+        self.assertEqual((status["state"], status["found"]), ("complete", 4))
+        self.assertIn("No space left", status["log_error"])
+
+    def test_search_works_even_if_the_log_cannot_be_created(self):
+        file = self.app.log_folder / "file"
+        file.write_text("This is not a folder.", encoding="utf-8")
+        self.app.log_folder = file
+        self.app.start(load(SITUATIONS / "vo1.json"), 2)
+        self.wait_for_end()
+        status = self.app.status()
+        self.assertEqual((status["state"], status["found"]), ("complete", 4))
+        self.assertTrue(status["log_error"])
+
+    def test_no_log_error_in_a_normal_run(self):
+        self.app.start(load(SITUATIONS / "vo1.json"), 1)
+        self.wait_for_end()
+        self.assertIsNone(self.app.status()["log_error"])
 
 
 class TestCrash(unittest.TestCase):

@@ -13,26 +13,42 @@ class RunLog:
         Creates a new file named after the current time.
         :param folder: folder for the log files, it is created if it does not exist
         """
-        folder.mkdir(parents=True, exist_ok=True)
         self.path = folder / datetime.now().strftime("%Y-%m-%d_%H-%M-%S-%f.jsonl")
+        self.file = None
         self.lock = threading.Lock()    # events come from more than one thread
-        self.file = open(self.path, "w", encoding="utf-8")
+        self.error = None               # why the log cannot be written
+        try:
+            folder.mkdir(parents=True, exist_ok=True)
+            self.file = open(self.path, "w", encoding="utf-8")
+        except OSError as error:
+            self.error = str(error)
 
     def write(self, event, **data):
         """
         Writes one event to the disk immediately, so it survives even a power failure.
+        If it fails, for example on a full disk, the search continues without the log.
         :param event: name of the event
         :param data: other information about the event
         """
         record = {"time": datetime.now().isoformat(timespec="milliseconds"),
                   "event": event, **data}
         with self.lock:
-            self.file.write(json.dumps(record, ensure_ascii=False) + "\n")
-            self.file.flush()               # from Python to the operating system
-            os.fsync(self.file.fileno())    # from the operating system to the disk
+            if self.error:
+                return      # nothing more is written, so no event is missing in the middle
+            try:
+                self.file.write(json.dumps(record, ensure_ascii=False) + "\n")
+                self.file.flush()               # from Python to the operating system
+                os.fsync(self.file.fileno())    # from the operating system to the disk
+            except OSError as error:
+                self.error = str(error)
 
     def close(self):
-        self.file.close()
+        """Closes the file, this can also fail because it writes the remaining data."""
+        try:
+            if self.file:
+                self.file.close()
+        except OSError as error:
+            self.error = str(error)
 
 
 def read(path):

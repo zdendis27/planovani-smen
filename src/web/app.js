@@ -306,6 +306,12 @@ function showStatus(status) {
   }
   if (status.error) explanation += ` ${status.error}`;
   byId("explanation").textContent = explanation;
+  byId("log-error").hidden = !status.log_error;
+  const logError = `The log cannot be written, the search is not affected. ${status.log_error}`;
+  // The text is changed only once, so a screen reader does not repeat it every second.
+  if (status.log_error && byId("log-error").textContent !== logError) {
+    byId("log-error").textContent = logError;
+  }
   if (status.state === "ready") return;
 
   byId("numbers").textContent = `Schedules found: ${status.found.toLocaleString("en")}` +
