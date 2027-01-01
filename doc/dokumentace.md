@@ -517,7 +517,7 @@ Zrychlení neroste přímo s počtem procesů: část času zabere jejich spušt
 
 - V prohlížeči: načtení všech ukázek, zadání VT2 od začátku přes formulář, start, pauza, pokračování, restart, historie, šťastná náhoda a ukončení.
 - Po ukončení tlačítkem, klávesami Ctrl+C, z pauzy i po násilném ukončení hlavního procesu nezůstal běžet žádný pracovní proces.
-- **Windows:** zatím nevyzkoušeno.
+- **Windows 11** (1. 1. 2027): autor aplikaci ručně vyzkoušel, fungovala podle očekávání.
 
 ### Zhodnocení požadavků
 
@@ -530,7 +530,7 @@ Zrychlení neroste přímo s počtem procesů: část času zabere jejich spušt
 | P5 | splněno | testy pauzy, restartu a ukončení, zkouška v prohlížeči |
 | P6 | splněno | seznam procesů na stránce |
 | P7 | splněno | test čtení logu po zabití hlavního procesu; výpadek počítače zkoušen nebyl |
-| P8 | zatím neověřeno | čeká na zkoušku na Windows |
+| P8 | částečně ověřeno | zkouška na Windows 11; na školním PC zatím nevyzkoušeno |
 | P9 | splněno | `test_replacement.py` |
 
 ## 10. Verze a známá omezení
